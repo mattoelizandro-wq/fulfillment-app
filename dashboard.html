@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Fulfillment</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+body{font-family:Arial; background:#f4f4f4; text-align:center; padding:20px;}
+.box{background:white; padding:20px; margin:20px auto; width:650px; border-radius:8px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+.progress{width:100%; height:30px; background:#ddd; border-radius:8px; overflow:hidden;}
+.bar{height:30px; background:green; width:0%;}
+</style>
+</head>
+<body>
+
+<h1>Dashboard Fulfillment</h1>
+
+<div class="box">
+<h3>Progreso del corte</h3>
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<p>Total ventas: <span id="total">0</span></p>
+<p>Escaneadas: <span id="scanned">0</span></p>
+<p>Faltantes: <span id="faltantes">0</span></p>
+<h3>Faltantes por seller</h3>
+<div id="sellerStats"></div>
+</div>
+
+<script>
+const socket = io();
+
+let meliSet = new Set();
+let meliSeller = {};
+let scanned = new Set();
+
+socket.on('update', data=>{
+    meliSet = new Set(data.meliSet);
+    meliSeller = data.meliSeller;
+    scanned = new Set(Array.from(scanned).concat([...data.scanned ? [data.scanned] : []]));
+
+    document.getElementById('total').innerText = meliSet.size;
+    document.getElementById('scanned').innerText = scanned.size;
+    document.getElementById('faltantes').innerText = meliSet.size - scanned.size;
+
+    let conteo = {};
+    meliSet.forEach(id=>{
+        if(!scanned.has(id)){
+            const seller = meliSeller[id] || 'Sin seller';
+            if(!conteo[seller]) conteo[seller]=0;
+            conteo[seller]++;
+        }
+    });
+    let html='';
+    for(let s in conteo){
+        html+=`${s} → ${conteo[s]}<br>`;
+    }
+    document.getElementById('sellerStats').innerHTML = html;
+
+    const progreso = meliSet.size ? Math.floor(scanned.size/meliSet.size*100) : 0;
+    document.getElementById('progressBar').style.width = progreso + '%';
+});
+</script>
+
+</body>
+</html>

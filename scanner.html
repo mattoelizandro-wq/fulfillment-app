@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Scanner Operario</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+body{font-family:Arial; text-align:center; margin-top:50px;}
+#scan{font-size:40px; width:400px; padding:10px; text-align:center;}
+.result{font-size:40px; margin-top:30px; font-weight:bold;}
+.green{color:green;}
+.yellow{color:#c9a500;}
+.red{color:red;}
+</style>
+</head>
+<body>
+
+<h1>Escanear EP</h1>
+<input id="scan" placeholder="Escanear EP">
+<div id="result" class="result"></div>
+
+<script>
+const socket = io();
+const input = document.getElementById('scan');
+const resultDiv = document.getElementById('result');
+
+input.focus();
+
+input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){
+        const ep = input.value.trim();
+        input.value='';
+        socket.emit('scan', ep);
+    }
+});
+
+socket.on('scanResult', data=>{
+    if(data.status==='DENTRO DEL CORTE'){
+        resultDiv.className='result green';
+        resultDiv.innerText = data.status + '\n' + (data.seller||'');
+    } else if(data.status==='FUERA DEL CORTE'){
+        resultDiv.className='result yellow';
+        resultDiv.innerText = data.status;
+    } else {
+        resultDiv.className='result red';
+        resultDiv.innerText = data.status;
+    }
+});
+</script>
+
+</body>
+</html>
